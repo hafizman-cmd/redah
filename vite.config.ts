@@ -15,9 +15,11 @@ export default defineConfig({
         short_name: 'Redah',
         description:
           'Field weather and trip windows for hiking, camping and fishing in Malaysia.',
+        id: '/',
         start_url: '/',
         scope: '/',
         display: 'standalone',
+        display_override: ['standalone', 'minimal-ui'],
         orientation: 'portrait',
         background_color: '#17291F',
         theme_color: '#17291F',
