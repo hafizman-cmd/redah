@@ -103,32 +103,42 @@ export function InstallSettings() {
           )}
           {installed ? (
             <p className="install-option" role="status">Redah is installed on this device.</p>
-          ) : platform === 'ios' ? (
-            <section className="install-option" aria-labelledby="ios-install-heading">
-              <h3 id="ios-install-heading">Add to Home Screen</h3>
-              <ol>
-                <li>Open this page in Safari and tap <strong>Share</strong>.</li>
-                <li>Tap <strong>Add to Home Screen</strong>.</li>
-                <li>Turn on <strong>Open as Web App</strong> if shown, then tap <strong>Add</strong>.</li>
-              </ol>
-            </section>
-          ) : (
+          ) : platform !== 'ios' && (
             <section className="install-option" aria-labelledby="browser-install-heading">
-              <h3 id="browser-install-heading">Install or add a shortcut</h3>
+              <h3 id="browser-install-heading">Install the web app</h3>
               {installPrompt || installing ? (
                 <button type="button" className="control" disabled={installing}
                   onClick={() => void installFromBrowser()}>
-                  {installing ? 'Opening installer…' : 'Install Redah'}
+                  {installing ? 'Opening installer…' : 'Install from browser'}
                 </button>
               ) : (
                 <p role={installError ? 'status' : undefined}>
                   {installError && 'The install prompt couldn’t open. '}
                   {platform === 'android'
-                    ? 'In Chrome, open the menu and choose Add to Home screen. Pick Install or Create shortcut if offered. If the option is missing in Incognito, reopen Redah in a regular tab.'
-                    : 'Look for an install or shortcut option in your browser menu. If it’s missing in Incognito, reopen Redah in a regular window.'}
+                    ? 'In Chrome, open the menu, tap Add to Home screen, then choose Install if offered.'
+                    : 'Look for an install option in your browser menu.'}
+                  {' If installation is unavailable in Incognito, open Redah in a regular tab.'}
                 </p>
               )}
             </section>
+          )}
+          {!installed && platform !== 'desktop' && (
+            <details className="install-option install-shortcut">
+              <summary>How to add a home screen shortcut</summary>
+              {platform === 'android' ? (
+                <ol>
+                  <li>Open Redah in a regular Chrome tab and tap the <strong>⋮</strong> menu.</li>
+                  <li>Tap <strong>Add to Home screen</strong>, then choose <strong>Create shortcut</strong> if offered.</li>
+                  <li>Confirm to add Redah to your home screen.</li>
+                </ol>
+              ) : (
+                <ol>
+                  <li>Open Redah in Safari and tap <strong>Share</strong>.</li>
+                  <li>Choose <strong>Add to Home Screen</strong>.</li>
+                  <li>If offered, turn off <strong>Open as Web App</strong> for a browser shortcut, then tap <strong>Add</strong>.</li>
+                </ol>
+              )}
+            </details>
           )}
         </div>
         <button type="button" className="control install-close" onClick={() => setView(null)}>

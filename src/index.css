@@ -115,8 +115,9 @@ button.control:hover:not(:disabled) { background: var(--subtle); }
   position: fixed;
   inset: 0;
   margin: auto;
-  width: min(calc(100% - 28px), 440px);
-  max-height: calc(100% - 28px);
+  width: min(calc(100% - 32px), 380px);
+  height: fit-content;
+  max-height: calc(100% - 32px);
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: clamp(18px, 5vw, 26px);
@@ -125,19 +126,21 @@ button.control:hover:not(:disabled) { background: var(--subtle); }
 }
 .install-dialog::backdrop { background: #0b1914ae; }
 body:has(.install-dialog[open]) { overflow: hidden; }
-.install-heading { display: flex; align-items: center; gap: 11px; }
-.install-heading h2 { font: 700 27px/1.1 Georgia, serif; letter-spacing: -.025em; }
-.install-intro { margin-top: 12px; color: var(--muted); font-size: 14px; }
-.install-options { display: grid; gap: 8px; margin-block: 16px; }
-.install-option { padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--subtle); font-size: 14px; }
+.install-heading { display: grid; justify-items: center; gap: 10px; text-align: center; }
+.install-heading h2 { font: 700 27px/1.15 Georgia, serif; letter-spacing: -.025em; }
+.install-intro { margin-top: 8px; text-align: center; color: var(--muted); font-size: 14px; }
+.install-options { display: grid; gap: 10px; margin-block: 20px 8px; }
+.install-option { padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--subtle); font-size: 14px; text-align: center; }
 .install-option h3 { font-size: 14px; font-weight: 700; }
 .install-option :is(p, ol, .control) { margin-top: 6px; }
 .install-option :is(p, ol) { color: var(--muted); }
-.install-option ol { list-style: decimal; padding-inline-start: 20px; }
+.install-option ol { list-style: decimal; padding-inline-start: 20px; text-align: start; }
 .install-option li + li { margin-top: 4px; }
-.install-option .control { display: inline-flex; align-items: center; background: var(--selection); color: var(--selection-ink); }
+.install-shortcut { text-align: start; }
+.install-shortcut summary { font-weight: 700; }
+.install-option .control { display: flex; min-height: 44px; width: 100%; align-items: center; justify-content: center; background: var(--selection); color: var(--selection-ink); }
 .install-option :is(button, a).control:hover:not(:disabled) { background: color-mix(in srgb, var(--selection) 87%, var(--surface)); }
-.install-close { width: 100%; }
+.install-close { width: 100%; min-height: 44px; border-color: transparent; color: var(--muted); }
 
 .spot-panel { padding: 16px 18px; }
 .spot-heading { align-items: baseline; flex-wrap: wrap; }
