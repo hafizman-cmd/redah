@@ -3,9 +3,6 @@ import { useEffect, useState } from 'react';
 interface StatusFooterProps {
   fetchedAt: number | null;
   isOnline: boolean;
-  canInstall: boolean;
-  onInstall: () => void;
-  onDismissInstall: () => void;
 }
 
 function formatAgeLabel(fetchedAt: number | null, nowMs: number): string {
@@ -21,9 +18,6 @@ function formatAgeLabel(fetchedAt: number | null, nowMs: number): string {
 export function StatusFooter({
   fetchedAt,
   isOnline,
-  canInstall,
-  onInstall,
-  onDismissInstall,
 }: StatusFooterProps) {
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
 
@@ -35,32 +29,7 @@ export function StatusFooter({
   }, []);
 
   return (
-    <footer className="space-y-3 pb-6">
-      {canInstall && (
-        <div className="panel flex flex-wrap items-center justify-between gap-3 p-3">
-          <div className="text-xs text-slate-900 dark:text-slate-100">
-            <span className="font-bold">Install Redah.</span> Open saved
-            forecasts from your home screen.
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={onInstall}
-              className="control"
-            >
-              Install
-            </button>
-            <button
-              type="button"
-              onClick={onDismissInstall}
-              className="control"
-            >
-              Dismiss
-            </button>
-          </div>
-        </div>
-      )}
-
+    <footer className="pb-6">
       <div className="flex flex-wrap items-center justify-between gap-2 px-1 py-2 text-xs text-[var(--muted)]">
         <div className="flex items-center gap-2 tabular-nums">
           <span

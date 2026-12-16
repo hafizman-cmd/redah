@@ -4,6 +4,7 @@ import { ACTIVITY_LABELS, fieldMode } from '../engine/windowFinder';
 import type { ThemeMode } from '../hooks/useWeather';
 import type { MalaysiaLocation } from '../types/weather';
 import type { TempUnit } from '../utils/weatherFormatters';
+import { InstallSettings } from './InstallSettings';
 
 interface LocationHeaderProps {
   activeLocation: MalaysiaLocation;
@@ -87,6 +88,7 @@ export function LocationHeader({
             disabled={loading || refreshCooldownSeconds > 0} aria-label="Refresh forecast">
             {loading ? 'Updating' : refreshCooldownSeconds ? `${refreshCooldownSeconds}s` : 'Refresh'}
           </button>
+          <InstallSettings />
         </div>
       </div>
       <div className="panel spot-panel">

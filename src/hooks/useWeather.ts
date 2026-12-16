@@ -17,11 +17,6 @@ const REFRESH_COOLDOWN_SECONDS = 60;
 
 export type ThemeMode = 'light' | 'dark';
 
-export interface BeforeInstallPromptEvent extends Event {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
-}
-
 function readPreference(key: string) {
   return window.localStorage.getItem(key) ??
     window.localStorage.getItem(key.replace(/^redah:/, 'cekhujan:'));
@@ -84,10 +79,6 @@ export function useWeather() {
   const [refreshCooldownSeconds, setRefreshCooldownSeconds] = useState<number>(0);
   const [gpsLoading, setGpsLoading] = useState<boolean>(false);
   const [gpsStatus, setGpsStatus] = useState<string | null>(null);
-  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(
-    null
-  );
-  const [installDismissed, setInstallDismissed] = useState<boolean>(false);
 
   const locationRef = useRef(activeLocation);
   locationRef.current = activeLocation;
@@ -142,17 +133,6 @@ export function useWeather() {
     return () => {
       window.removeEventListener('online', onOnline);
       window.removeEventListener('offline', onOffline);
-    };
-  }, []);
-
-  useEffect(() => {
-    const handler = (event: Event) => {
-      event.preventDefault();
-      setInstallPrompt(event as BeforeInstallPromptEvent);
-    };
-    window.addEventListener('beforeinstallprompt', handler);
-    return () => {
-      window.removeEventListener('beforeinstallprompt', handler);
     };
   }, []);
 
@@ -292,19 +272,6 @@ export function useWeather() {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
   }, []);
 
-  const promptInstall = useCallback(async () => {
-    if (!installPrompt) return;
-    await installPrompt.prompt();
-    const choice = await installPrompt.userChoice;
-    if (choice.outcome === 'accepted') {
-      setInstallPrompt(null);
-    }
-  }, [installPrompt]);
-
-  const dismissInstall = useCallback(() => {
-    setInstallDismissed(true);
-  }, []);
-
   return {
     activeLocation,
     presetLocations: MALAYSIA_LOCATIONS,
@@ -318,7 +285,6 @@ export function useWeather() {
     refreshCooldownSeconds,
     gpsLoading,
     gpsStatus,
-    canInstall: installPrompt !== null && !installDismissed,
     selectLocation,
     addCustomLocation,
     removeCustomLocation,
@@ -326,7 +292,5 @@ export function useWeather() {
     refresh,
     toggleUnit,
     toggleTheme,
-    promptInstall,
-    dismissInstall,
   };
 }

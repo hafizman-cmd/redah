@@ -136,8 +136,7 @@ export function App() {
         </section>
       )}
 
-      <StatusFooter fetchedAt={fetchedAt ?? null} isOnline={isOnline} canInstall={weather.canInstall}
-        onInstall={() => void weather.promptInstall()} onDismissInstall={weather.dismissInstall} />
+      <StatusFooter fetchedAt={fetchedAt ?? null} isOnline={isOnline} />
     </main>
   );
 }
