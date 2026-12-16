@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "app.vercel.redah.twa",
+        "sha256_cert_fingerprints": ["B4:07:DC:53:58:25:BE:1F:F8:E5:E3:8C:B2:5F:F2:65:8E:4B:BE:33:D7:57:71:C5:82:FE:B9:E4:20:EF:1C:78"]
+      }
+    }]
