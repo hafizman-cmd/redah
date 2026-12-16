@@ -6,3 +6,6 @@ debug.log
 .env.*
 !.env.example
 .DS_Store
+.mcp.json
+/.agentsroom/
+/.claude/settings.local.json

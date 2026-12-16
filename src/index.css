@@ -168,12 +168,17 @@ body:has(.install-dialog[open]) { overflow: hidden; }
 .spot-meta { color: var(--muted); font-size: 13px; margin-top: 4px; }
 .terrain-tag { border-radius: 999px; background: var(--subtle); color: var(--ink); padding: 3px 9px; font-size: 11px; font-weight: 650; }
 .spot-controls { margin-top: 11px; flex-wrap: wrap; gap: 5px; }
-.spot-select { flex: 1 1 135px; min-width: 0; max-width: 100%; text-overflow: ellipsis; }
+.spot-select { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex: 1 1 135px; min-width: 0; text-align: left; }
+.spot-select span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.spot-select svg { flex: none; }
 .spot-search { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
 .spot-search input { width: 100%; }
-.spot-search ul { max-height: 220px; overflow-y: auto; }
+.spot-results { max-height: min(330px, 45vh); overflow-y: auto; }
+.spot-results h3 { margin-top: 12px; font-size: 12px; font-weight: 700; color: var(--muted); }
 .spot-search li { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--line); }
 .spot-search li button:first-child { flex: 1; text-align: left; padding: 9px 4px; font-size: 13px; }
+.spot-search li button:is(:hover, :focus-visible, [aria-current="true"]) { background: var(--subtle); }
+.spot-show-more { margin-top: 10px; }
 
 .field-card {
   --card-padding: clamp(18px, 4vw, 28px);
@@ -254,6 +259,12 @@ body:has(.install-dialog[open]) { overflow: hidden; }
 .window-label p { color: var(--muted); font-size: 12px; }
 .window-label strong { display: block; font-size: 16px; font-weight: 700; }
 .window-reason { grid-column: 1 / -1; font-size: 13px; line-height: 1.45; }
+.tide-note, .tide-chart-times { color: var(--muted); }
+.tide-chart { display: block; width: 100%; height: auto; color: var(--chart); background: var(--subtle); border-radius: 8px; }
+.tide-chart-times { display: flex; justify-content: space-between; gap: 8px; margin-top: 4px; font-size: 11px; }
+.tide-chart-times span:last-child { text-align: right; }
+.tide-turns { margin-top: 8px; font-size: 13px; line-height: 1.55; }
+.offshore-picker { display: block; max-width: 100%; margin-top: 8px; }
 .field-details, .window-settings, .supporting-panel > details { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 14px; }
 .field-details summary, .window-settings summary, .supporting-panel > details > summary, .radar-details summary { font-size: 13px; font-weight: 700; }
 .limit-fields { display: flex; flex-wrap: wrap; gap: 8px; }

@@ -1,7 +1,9 @@
 import { windowDateLabel, windowHighlights } from '../engine/windowFinder';
-import type { FieldActivity, ScoredActivityWindow } from '../types/weather';
+import { describeTideTrend } from '../engine/tides';
+import type { FieldActivity, MarineForecast, MarineForecastStatus, ScoredActivityWindow } from '../types/weather';
 import { formatWindowTime } from '../utils/weatherFormatters';
 import { VerdictPill } from './FieldVerdictCard';
+import { TidePanel } from './TidePanel';
 
 export interface WindowLimits { maxGust?: number; maxRain?: number }
 
@@ -11,9 +13,13 @@ interface Props {
   onLimits: (limits: WindowLimits) => void;
   selection: FieldActivity;
   pending: boolean;
+  marineStatus: MarineForecastStatus;
+  tideForecast?: MarineForecast;
+  now: number;
 }
 
-export function ActivityWindowFinder({ windows, limits, onLimits, selection, pending }: Props) {
+export function ActivityWindowFinder({ windows, limits, onLimits, selection, pending, marineStatus, tideForecast, now }: Props) {
+  const sea = selection.activity === 'fish' && selection.mode === 'sea';
   const heading = windows.some(({ status }) => status === 'Go') ? 'When to go'
     : windows.some(({ status }) => status === 'Caution') ? 'Windows to consider' : 'Upcoming windows';
   const chronologicalWindows = [...windows].sort((a, b) => a.startTime.localeCompare(b.startTime));
@@ -36,10 +42,14 @@ export function ActivityWindowFinder({ windows, limits, onLimits, selection, pen
               </div>
               <VerdictPill status={window.status} />
               <p className="window-reason">{windowHighlights(window, selection)[0]}</p>
+              {sea && tideForecast && (
+                <p className="window-reason tide-note">{describeTideTrend(tideForecast, window.startTime, window.endTime)}</p>
+              )}
             </li>
           ))}
         </ol>
       ) : <p className="small-note">{pending ? 'Checking upcoming forecast windows…' : 'No complete forecast windows are available.'}</p>}
+      {sea && <TidePanel forecast={tideForecast} status={marineStatus} now={now} />}
       <details className="window-settings">
         <summary>Custom rain and gust limits</summary>
         <p className="small-note">Lower limits can flag more windows for Caution.</p>

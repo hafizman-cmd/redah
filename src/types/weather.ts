@@ -122,6 +122,7 @@ export interface MetMalaysiaWarning {
 export type FishingMode = 'river' | 'sea';
 export type FieldActivity = { activity: 'hike' | 'camp' } | { activity: 'fish'; mode: FishingMode };
 export type ActivityWindowStatus = 'Go' | 'Caution' | 'Hold Off';
+export type MarineForecastStatus = 'unsupported' | 'loading' | 'unavailable' | 'stale' | 'ready';
 
 export interface MarineHour {
   waveHeight: number | null;
@@ -129,6 +130,7 @@ export interface MarineHour {
   swellPeriod: number | null;
   waveDirection: number | null;
   swellDirection: number | null;
+  seaLevelHeight: number | null;
 }
 
 export type MarineForecast = Record<string, MarineHour>;

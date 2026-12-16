@@ -1,6 +1,6 @@
 import type {
   ConfidenceLevel, FieldActivity, FieldTrigger, FieldVerdict, HourlyConsensusPoint,
-  MarineForecast, MetMalaysiaWarning, ScoredActivityWindow,
+  MarineForecast, MarineForecastStatus, MetMalaysiaWarning, ScoredActivityWindow,
 } from '../types/weather';
 import { malaysiaIsoTime, malaysiaTimestamp, warningOverlaps } from '../utils/malaysiaTime';
 import { formatShortDate } from '../utils/weatherFormatters';
@@ -17,7 +17,7 @@ export interface FieldOptions {
   marine?: MarineForecast;
   forecastStale?: boolean;
   warningsStale?: boolean;
-  marineStale?: boolean;
+  marineStatus?: MarineForecastStatus;
   custom?: { maxGust?: number; maxRain?: number };
 }
 
@@ -44,6 +44,13 @@ const GO_REASONS = {
   camp: 'The night looks mostly dry, with light winds.',
   river: 'Little rain and light winds are forecast.',
   sea: 'Light winds, small waves and low swell are forecast.',
+};
+
+const MARINE_STATUS_REASONS = {
+  unsupported: 'Choose an offshore spot for a sea forecast.',
+  loading: 'Checking wave and swell forecasts…',
+  unavailable: 'Wave or swell forecasts are unavailable.',
+  stale: 'Using an older marine forecast. Refresh before departure.',
 };
 
 export function windowHighlights(verdict: FieldVerdict, selection: FieldActivity): string[] {
@@ -171,18 +178,30 @@ function inspectHours(window: WindowHours, options: FieldOptions): FieldVerdict 
   }
 
   if (mode === 'sea') {
-    const readings = hours.map((hour) => options.marine?.[hour.time]);
-    const wave = Math.max(0, ...readings.map((hour) => hour?.waveHeight ?? 0));
-    const swell = Math.max(0, ...readings.map((hour) => hour?.swellHeight ?? 0));
+    const readings = Array.from({ length: expectedHours }, (_, index) =>
+      options.marine?.[malaysiaIsoTime(start + (index + 1) * HOUR_MS)]);
+    const waves = readings.flatMap((hour) => hour?.waveHeight == null ? [] : [hour.waveHeight]);
+    const swells = readings.flatMap((hour) => hour?.swellHeight == null ? [] : [hour.swellHeight]);
+    const wave = Math.max(0, ...waves);
+    const swell = Math.max(0, ...swells);
+    const estimates = [
+      waves.length ? `waves to ${wave.toFixed(1)} m` : null,
+      swells.length ? `swell to ${swell.toFixed(1)} m` : null,
+    ].filter(Boolean).join(' and ');
     const longSwell = readings.some((hour) => (hour?.swellHeight ?? 0) >= 0.6 && (hour?.swellPeriod ?? 0) >= 9);
     if (wave >= 1.5 || swell >= 1.25) {
-      add('sea-state', 'Hold Off', `Rough sea-state estimate · waves to ${wave.toFixed(1)} m and swell to ${swell.toFixed(1)} m.`, 62);
+      add('sea-state', 'Hold Off', `Rough sea-state estimate · ${estimates}.`, 62);
     } else if (wave >= 0.75 || swell >= 0.65 || longSwell) {
-      add('sea-state', 'Caution', `Chop or swell · waves to ${wave.toFixed(1)} m and swell to ${swell.toFixed(1)} m.`, 24);
+      add('sea-state', 'Caution', `Chop or swell · ${estimates}.`, 24);
     }
-    if (options.marineStale || readings.length === 0 || readings.some((hour) =>
-      hour?.waveHeight == null || hour.swellHeight == null || (hour.swellHeight > 0 && hour.swellPeriod == null))) {
-      add('marine', 'Caution', 'Current wave or swell estimates are incomplete. Check local marine conditions.', 30);
+    const completeHours = readings.filter((hour) =>
+      hour?.waveHeight != null && hour.swellHeight != null && (hour.swellHeight === 0 || hour.swellPeriod != null)).length;
+    if (options.marineStatus && options.marineStatus !== 'ready') {
+      add('marine', 'Caution', MARINE_STATUS_REASONS[options.marineStatus], 30);
+    } else if (waves.length + swells.length === 0) {
+      add('marine', 'Caution', MARINE_STATUS_REASONS.unavailable, 30);
+    } else if (completeHours < expectedHours) {
+      add('marine', 'Caution', `Complete wave and swell estimates for ${completeHours} of ${expectedHours} hours.`, 30);
     }
   }
 

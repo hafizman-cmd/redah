@@ -30,7 +30,7 @@ function forecast(overrides: Partial<HourlyConsensusPoint> = {}): HourlyConsensu
 
 function marine(hours: HourlyConsensusPoint[], waveHeight: number | null = 0.3): MarineForecast {
   return Object.fromEntries(hours.map(({ time }) => [time, {
-    waveHeight, swellHeight: 0.25, swellPeriod: 5, waveDirection: 45, swellDirection: 60,
+    waveHeight, swellHeight: 0.25, swellPeriod: 5, waveDirection: 45, swellDirection: 60, seaLevelHeight: null,
   }]));
 }
 
@@ -125,6 +125,22 @@ describe('field-specific thresholds and data coverage', () => {
     expect(getFieldVerdict(hours, options, NOW + 3 * HOUR_MS).status).toBe('Go');
     expect(findTopActivityWindows(hours, options, NOW)[0].startTime).toBe('2026-12-15T11:00');
     expect(getFieldVerdict(hours, { ...options, selection: { activity: 'fish', mode: 'river' } }, NOW).status).toBe('Go');
+  });
+
+  it('requires wave and swell coverage even with tide readings and blocks Go on stale marine data', () => {
+    const hours = forecast();
+    const selection: FieldActivity = { activity: 'fish', mode: 'sea' };
+    const readings = marine(hours);
+    expect(getFieldVerdict(hours, { selection, marine: readings }, NOW).status).toBe('Go');
+    readings[hours[1].time] = { ...readings[hours[1].time], waveHeight: null, seaLevelHeight: -0.3 };
+    expect(getFieldVerdict(hours, { selection, marine: readings }, NOW)).toMatchObject({
+      status: 'Caution',
+      reason: 'Complete wave and swell estimates for 2 of 3 hours.',
+    });
+    expect(getFieldVerdict(hours, { selection, marine: marine(hours), marineStatus: 'stale' }, NOW)).toMatchObject({
+      status: 'Caution',
+      reason: expect.stringMatching(/older marine forecast/),
+    });
   });
 
   it('uses custom limits without weakening hazard thresholds', () => {

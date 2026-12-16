@@ -1,10 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { searchMalaysiaLocations } from '../api/weatherClient';
 import { ACTIVITY_LABELS, fieldMode } from '../engine/windowFinder';
 import type { ThemeMode } from '../hooks/useWeather';
 import type { MalaysiaLocation } from '../types/weather';
 import type { TempUnit } from '../utils/weatherFormatters';
 import { InstallSettings } from './InstallSettings';
+
+const PREVIEW_SPOTS_PER_ACTIVITY = 3;
+
+function searchWords(value: string) {
+  return value.toLowerCase().replace(/['’]/g, '').match(/[\p{L}\p{N}]+/gu) ?? [];
+}
 
 interface LocationHeaderProps {
   activeLocation: MalaysiaLocation;
@@ -30,17 +36,29 @@ export function LocationHeader({
   refreshCooldownSeconds, onSelectLocation, onAddCustomLocation, onRemoveCustomLocation,
   onLocateGps, onRefresh, onToggleUnit, onToggleTheme,
 }: LocationHeaderProps) {
-  const [searchOpen, setSearchOpen] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [showAllSpots, setShowAllSpots] = useState(false);
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState<{ query: string; results: MalaysiaLocation[]; failed: boolean }>();
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const pickerRef = useRef<HTMLDivElement>(null);
   const trimmed = query.trim();
-  const localResults = presetLocations.filter((spot) =>
-    `${spot.name} ${spot.state} ${spot.terrain}`.toLowerCase().includes(trimmed.toLowerCase()));
-  const remoteResults = search?.query === trimmed ? search.results : [];
+  const allOptions = [...savedLocations, ...presetLocations];
+  const terms = searchWords(trimmed);
+  const localResults = terms.length ? allOptions.filter((spot) => {
+    const activity = spot.activity ? ACTIVITY_LABELS[fieldMode(spot.activity)] : '';
+    const searchable = searchWords([
+      spot.name, spot.state, spot.terrain, activity, ...spot.stateKeywords,
+    ].join(' ')).join(' ');
+    return terms.every((term) => searchable.includes(term));
+  }) : [];
+  const remoteResults = search?.query === trimmed
+    ? search.results.filter((spot) => !allOptions.some(({ id }) => id === spot.id))
+    : [];
   const searching = trimmed.length >= 2 && search?.query !== trimmed;
 
   useEffect(() => {
-    if (!searchOpen || trimmed.length < 2) return;
+    if (!pickerOpen || trimmed.length < 2) return;
     let cancelled = false;
     const timer = window.setTimeout(async () => {
       try {
@@ -54,20 +72,39 @@ export function LocationHeader({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [trimmed, searchOpen]);
+  }, [trimmed, pickerOpen]);
 
-  const allOptions = [...savedLocations, ...presetLocations];
-  const activeInOptions = allOptions.some(({ id }) => id === activeLocation.id);
+  useEffect(() => {
+    if (pickerOpen) pickerRef.current?.focus();
+  }, [pickerOpen]);
+
+  const presetGroups = Object.entries(ACTIVITY_LABELS).map(([mode, label]) => {
+    const locations = presetLocations.filter((spot) => spot.activity && fieldMode(spot.activity) === mode);
+    const visible = showAllSpots ? locations : locations.filter(({ id }, index) =>
+      index < PREVIEW_SPOTS_PER_ACTIVITY || id === activeLocation.id);
+    return { label, hasMore: locations.length > visible.length, visible };
+  });
+  const groups: { label: string; visible: MalaysiaLocation[]; saveOnSelect?: boolean }[] = trimmed ? [
+    { label: 'Preset and saved spots', visible: localResults },
+    { label: 'Town results', visible: remoteResults, saveOnSelect: true },
+  ] : [{ label: 'Saved spots', visible: savedLocations }, ...presetGroups];
   const themeLabel = `Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`;
   const refreshLabel = loading ? 'Updating forecast' : refreshCooldownSeconds > 0
     ? `Refresh available in ${refreshCooldownSeconds}s` : 'Refresh forecast';
   const latitude = `${Math.abs(activeLocation.latitude).toFixed(3)}°${activeLocation.latitude >= 0 ? 'N' : 'S'}`;
   const longitude = `${Math.abs(activeLocation.longitude).toFixed(3)}°${activeLocation.longitude >= 0 ? 'E' : 'W'}`;
 
-  function choose(location: MalaysiaLocation) {
-    onSelectLocation(location);
-    setSearchOpen(false);
+  function closePicker() {
+    setPickerOpen(false);
+    setShowAllSpots(false);
     setQuery('');
+    triggerRef.current?.focus();
+  }
+
+  function choose(location: MalaysiaLocation, saveOnSelect?: boolean) {
+    if (saveOnSelect) onAddCustomLocation(location);
+    else onSelectLocation(location);
+    closePicker();
   }
 
   return (
@@ -114,27 +151,16 @@ export function LocationHeader({
           {activeLocation.terrain && <span className="terrain-tag">{activeLocation.terrain}</span>}
         </div>
         <div className="spot-controls">
-          <select className="control spot-select" aria-label="Select a field spot"
-            value={activeLocation.id}
-            onChange={(event) => {
-              const picked = allOptions.find((spot) => spot.id === event.target.value);
-              if (picked) choose(picked);
-            }}>
-            {!activeInOptions && <option value={activeLocation.id}>{activeLocation.name}</option>}
-            {savedLocations.length > 0 && <optgroup label="Saved spots">
-              {savedLocations.map((location) => <option key={location.id} value={location.id}>
-                {location.name} · {location.state}
-              </option>)}
-            </optgroup>}
-            {Object.entries(ACTIVITY_LABELS).map(([mode, label]) => (
-              <optgroup key={mode} label={label}>
-                {presetLocations.filter((location) => location.activity && fieldMode(location.activity) === mode)
-                  .map((location) => <option key={location.id} value={location.id}>
-                    {location.name} · {location.state} · {location.terrain}
-                  </option>)}
-              </optgroup>
-            ))}
-          </select>
+          <button type="button" className="control spot-select" ref={triggerRef}
+            aria-label={`Change location, currently ${activeLocation.name}`}
+            aria-controls="spot-search" aria-expanded={pickerOpen}
+            onClick={() => pickerOpen ? closePicker() : setPickerOpen(true)}>
+            <span>{activeLocation.name}</span>
+            <svg viewBox="0 0 16 16" fill="none" width="16" height="16" aria-hidden="true"
+              stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+              <path d={pickerOpen ? 'm4 10 4-4 4 4' : 'm4 6 4 4 4-4'} />
+            </svg>
+          </button>
           <button type="button" className="control icon-control" onClick={onLocateGps} disabled={gpsLoading}>
             <svg viewBox="0 0 24 24" fill="none" width="16" height="16" aria-hidden="true">
               <circle cx="12" cy="12" r="6" stroke="currentColor" strokeWidth="1.7" />
@@ -142,50 +168,54 @@ export function LocationHeader({
             </svg>
             {gpsLoading ? 'Locating' : 'GPS'}
           </button>
-          <button type="button" className="control icon-control" onClick={() => setSearchOpen(!searchOpen)}
-            aria-controls="spot-search" aria-expanded={searchOpen}>
-            <svg viewBox="0 0 24 24" fill="none" width="16" height="16" aria-hidden="true">
-              <circle cx="10.5" cy="10.5" r="6" stroke="currentColor" strokeWidth="1.7" />
-              <path d="m15 15 5 5" stroke="currentColor" strokeWidth="1.7" />
-            </svg>
-            {searchOpen ? 'Close' : 'Search'}
-          </button>
         </div>
         {gpsStatus && <p className="small-note" role="status">{gpsStatus}</p>}
-        {searchOpen && (
-          <div id="spot-search" className="spot-search" onKeyDown={(event) => {
-            if (event.key === 'Escape') setSearchOpen(false);
+        <div id="spot-search" className="spot-search" role="region" aria-label="Choose a location"
+          ref={pickerRef} tabIndex={-1} hidden={!pickerOpen} onKeyDown={(event) => {
+            if (event.key === 'Escape') {
+              event.preventDefault();
+              closePicker();
+            }
           }}>
-            <input type="search" className="control" aria-label="Search Malaysian spots" autoFocus
-              value={query} onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search a spot, town or district" />
-            {searching && <p className="small-note" role="status">Searching Malaysia…</p>}
-            {search?.query === trimmed && search.failed && <p className="small-note" role="status">
-              Town search is unavailable. Preset spots are still searchable.
-            </p>}
-            {trimmed.length >= 2 && !searching && localResults.length + remoteResults.length === 0 &&
-              <p className="small-note" role="status">No matching spots.</p>}
-            <ul>
-              {!trimmed && savedLocations.map((spot) => (
-                <li key={spot.id}>
-                  <button type="button" onClick={() => choose(spot)}>{spot.name} · {spot.state}</button>
-                  <button type="button" className="control" onClick={() => onRemoveCustomLocation(spot.id)}
-                    aria-label={`Remove ${spot.name} from saved spots`}>Remove</button>
-                </li>
-              ))}
-              {trimmed.length >= 2 && localResults.map((spot) => (
-                <li key={spot.id}><button type="button" onClick={() => choose(spot)}>{spot.name} · {spot.terrain}</button></li>
-              ))}
-              {remoteResults.map((spot) => (
-                <li key={spot.id}><button type="button" onClick={() => {
-                  onAddCustomLocation(spot);
-                  setSearchOpen(false);
-                  setQuery('');
-                }}>{spot.name} · {spot.state}</button></li>
-              ))}
-            </ul>
-          </div>
-        )}
+            {pickerOpen && <>
+              <input type="search" className="control" aria-label="Search Malaysian spots"
+                value={query} onChange={(event) => setQuery(event.target.value)}
+                placeholder="Search a spot, town or district" />
+              {searching && <p className="small-note" role="status">Searching Malaysia…</p>}
+              {search?.query === trimmed && search.failed && <p className="small-note" role="status">
+                Town search is unavailable. Preset and saved spots are still searchable.
+              </p>}
+              {trimmed && !searching && localResults.length + remoteResults.length === 0 &&
+                <p className="small-note" role="status">No matching spots.</p>}
+              <div id="spot-results" className="spot-results">
+                {groups.map(({ label, visible, saveOnSelect }) => visible.length > 0 && (
+                  <section key={label}>
+                    <h3>{label}</h3>
+                    <ul aria-label={label}>
+                      {visible.map((spot) => (
+                        <li key={spot.id}>
+                          <button type="button" aria-current={spot.id === activeLocation.id ? 'true' : undefined}
+                            onClick={() => choose(spot, saveOnSelect)}>
+                            {spot.name} · {spot.state}{spot.terrain && ` · ${spot.terrain}`}
+                          </button>
+                          {savedLocations.some(({ id }) => id === spot.id) && (
+                            <button type="button" className="control" onClick={() => onRemoveCustomLocation(spot.id)}
+                              aria-label={`Remove ${spot.name} from saved spots`}>Remove</button>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                ))}
+              </div>
+              {!trimmed && (showAllSpots || presetGroups.some(({ hasMore }) => hasMore)) && (
+                <button type="button" className="control spot-show-more" aria-controls="spot-results"
+                  onClick={() => setShowAllSpots(!showAllSpots)}>
+                  {showAllSpots ? 'Show fewer locations' : 'Show all locations'}
+                </button>
+              )}
+            </>}
+        </div>
       </div>
     </header>
   );

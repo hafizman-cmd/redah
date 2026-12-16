@@ -30,7 +30,7 @@ interface Props {
   verdict: ScoredActivityWindow;
   hourly: HourlyConsensusPoint[];
   marine?: MarineForecast;
-  marineLoading: boolean;
+  tideSummary?: string;
   unit: TempUnit;
   pending: boolean;
   advisories?: ReactNode;
@@ -41,7 +41,7 @@ const format = (value: number | null | undefined, decimals: number, suffix: stri
   value == null ? 'Unavailable' : `${value.toFixed(decimals)}${suffix}`;
 
 export function FieldVerdictCard({
-  selection, fishingMode, onActivity, onFishingMode, verdict, hourly, marine, marineLoading, unit, pending,
+  selection, fishingMode, onActivity, onFishingMode, verdict, hourly, marine, tideSummary, unit, pending,
   advisories, warningsUnavailable,
 }: Props) {
   const mode = fieldMode(selection);
@@ -103,11 +103,11 @@ export function FieldVerdictCard({
           </h2>
           {!pending && <p className="field-lead">{lead}</p>}
           {!pending && extra && <p className="field-extra">{extra}</p>}
+          {!pending && tideSummary && <p className="field-extra tide-note">{tideSummary}</p>}
         </div>
         {!pending && <p className="field-tip">{FIELD_NOTES[mode]}</p>}
         {advisories}
         {warningsUnavailable && <p className="warning-status" role="status">MET Malaysia warning status unavailable.</p>}
-        {mode === 'sea' && marineLoading && <p className="small-note" role="status">Checking wave and swell forecasts…</p>}
         {!pending && (hours.length > 0 || verdict.triggers.length > 0) && (
           <details className="field-details">
             <summary>Weather behind this advice</summary>
