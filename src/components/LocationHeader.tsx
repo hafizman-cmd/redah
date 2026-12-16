@@ -58,6 +58,9 @@ export function LocationHeader({
 
   const allOptions = [...savedLocations, ...presetLocations];
   const activeInOptions = allOptions.some(({ id }) => id === activeLocation.id);
+  const themeLabel = `Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`;
+  const refreshLabel = loading ? 'Updating forecast' : refreshCooldownSeconds > 0
+    ? `Refresh available in ${refreshCooldownSeconds}s` : 'Refresh forecast';
   const latitude = `${Math.abs(activeLocation.latitude).toFixed(3)}°${activeLocation.latitude >= 0 ? 'N' : 'S'}`;
   const longitude = `${Math.abs(activeLocation.longitude).toFixed(3)}°${activeLocation.longitude >= 0 ? 'E' : 'W'}`;
 
@@ -72,21 +75,32 @@ export function LocationHeader({
       <div className="masthead">
         <div className="wordmark">
           <img src="/icon-192.svg" alt="" width="40" height="40" />
-          <div>
-            <h1>Redah</h1>
-            <p>Outdoor weather for Malaysia</p>
-          </div>
+          <h1>Redah</h1>
+          <p>Outdoor weather for Malaysia</p>
         </div>
         <div className="control-row">
           <button type="button" className="control" onClick={onToggleUnit}
             aria-label={`Switch to ${unit === 'C' ? 'Fahrenheit' : 'Celsius'}`}>°{unit}</button>
           <button type="button" className="control" onClick={onToggleTheme}
-            aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}>
-            {theme === 'dark' ? 'Light' : 'Dark'}
+            aria-label={themeLabel} title={themeLabel}>
+            <svg viewBox="0 0 24 24" fill="none" width="18" height="18" aria-hidden="true"
+              stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+              {theme === 'dark' ? <>
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" />
+              </> : <path d="M20.9 13.4A9 9 0 0 1 10.6 3.1 9 9 0 1 0 20.9 13.4Z" />}
+            </svg>
           </button>
           <button type="button" className="control" onClick={onRefresh}
-            disabled={loading || refreshCooldownSeconds > 0} aria-label="Refresh forecast">
-            {loading ? 'Updating' : refreshCooldownSeconds ? `${refreshCooldownSeconds}s` : 'Refresh'}
+            disabled={loading || refreshCooldownSeconds > 0} aria-label={refreshLabel} title={refreshLabel}>
+            <svg className={loading ? 'refresh-spinning' : undefined} viewBox="0 0 24 24" fill="none"
+              width="18" height="18" aria-hidden="true" stroke="currentColor" strokeWidth="1.7"
+              strokeLinecap="round" strokeLinejoin="round">
+              <path d="M20 4v5h-5m5 0a8 8 0 1 0 .2 5" />
+            </svg>
+            {!loading && refreshCooldownSeconds > 0 && (
+              <span className="refresh-countdown" aria-hidden="true">{refreshCooldownSeconds}s</span>
+            )}
           </button>
           <InstallSettings />
         </div>

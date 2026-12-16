@@ -85,16 +85,17 @@ input[type="range"] { accent-color: var(--chart); }
 }
 
 .panel { border: 1px solid var(--line); border-radius: 20px; background: var(--surface); min-width: 0; }
-.masthead, .wordmark, .control-row, .spot-heading, .spot-controls, .icon-control {
+.masthead, .control-row, .spot-heading, .spot-controls, .icon-control {
   display: flex;
   align-items: center;
   gap: 8px;
 }
-.masthead { flex-wrap: wrap; justify-content: space-between; margin: 0 0 18px; }
-.wordmark { gap: 10px; }
+.masthead { justify-content: space-between; margin: 0 0 18px; }
+.wordmark { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 3px 10px; }
+.wordmark img { grid-row: span 2; }
 .wordmark h1 { font-family: Georgia, serif; font-size: 32px; line-height: 1; letter-spacing: -.045em; font-weight: 700; }
-.wordmark p { margin-top: 3px; color: var(--muted); font-size: 12px; }
-.control-row { gap: 6px; flex-wrap: wrap; }
+.wordmark p { color: var(--muted); font-size: 12px; }
+.control-row { gap: 4px; flex: none; }
 
 .control {
   min-height: 40px;
@@ -110,7 +111,26 @@ button.control:hover:not(:disabled) { background: var(--subtle); }
 .icon-control { gap: 5px; }
 .icon-control svg { flex: none; }
 
-.settings-control { display: grid; place-items: center; width: 40px; padding: 0; }
+.control-row > .control { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 44px; min-height: 44px; padding: 0; }
+.refresh-countdown { font-size: 10px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+
+@keyframes refresh-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: no-preference) {
+  .refresh-spinning { animation: refresh-spin 1s linear infinite; }
+}
+
+@media (max-width: 450px) {
+  .masthead { align-items: flex-start; }
+  .wordmark { grid-template-rows: 44px auto; column-gap: 8px; }
+  .wordmark img { grid-row: auto; width: 32px; height: 32px; }
+  .wordmark h1 { font-size: 27px; }
+  .wordmark p { grid-column: 1 / -1; }
+}
+
+@media (max-width: 340px) {
+  .control-row > .control { width: 40px; }
+}
+
 .install-dialog {
   position: fixed;
   inset: 0;
