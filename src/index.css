@@ -174,10 +174,19 @@ body:has(.install-dialog[open]) { overflow: hidden; }
 .spot-search { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
 .spot-search input { width: 100%; }
 .spot-results { max-height: min(330px, 45vh); overflow-y: auto; }
-.spot-results h3 { margin-top: 12px; font-size: 12px; font-weight: 700; color: var(--muted); }
+.spot-results > section { margin-top: 8px; }
+.spot-results h3 {
+  padding: 6px 4px;
+  border-top: 1px solid var(--line);
+  background: var(--briefing);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+}
 .spot-search li { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--line); }
 .spot-search li button:first-child { flex: 1; text-align: left; padding: 9px 4px; font-size: 13px; }
 .spot-search li button:is(:hover, :focus-visible, [aria-current="true"]) { background: var(--subtle); }
+.spot-results button:focus-visible { outline-offset: -2px; }
 .spot-show-more { margin-top: 10px; }
 
 .field-card {
